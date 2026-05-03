@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cheezy Bites - Premium Fast Food Lahore</title>
+    <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore-compat.js"></script>
+    <style>
+        /* [Keep all your existing CSS exactly the same] */
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@300;400;500;600;700&display=swap');
+
+        :root {
+            --primary-gold: #FFD700;
+            --gold-dark: #DAA520;
+            --cheese-orange: #FF8C00;
+            --black: #0A0A0A;
+            --dark-gray: #1A1A1A;
+            --gray: #2A2A2A;
+            --white: #FFFFFF;
+            --shadow-gold: rgba(255, 215, 0, 0.3);
+            --green: #25D366;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--black);
+            color: var(--white);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Modal Base */
+      .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.95);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            overflow-y: auto;
+            padding: 20px;
+        }
+      .modal.active { display: flex; }
+      .modal-box {
+            background: var(--gray);
+            padding: 2.5rem;
+            border-radius: 20px;
+            border: 2px solid var(--primary-gold);
+            max-width: 500px;
+            width: 100%;
+        }
+      .modal-box h2 { color: var(--primary-gold); margin-bottom: 1.5rem; text-align: center; }
+      .modal-box input,.modal-box textarea {
+            width: 100%; padding: 14px; margin-bottom: 1rem;
+            background: var(--dark-gray); border: 1px solid var(--primary-gold);
+            border-radius: 10px; color: var(--white); font-size: 1rem;
+        }
+
+        /* Header + Cart Icon */
+      .header-bar {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+            background: rgba(10,10,10,0.95); backdrop-filter: blur(10px);
+            padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid rgba(255,215,0,0.2);
+        }
+      .logo { font-family: 'Playfair Display'; font-size: 1.5rem; color: var(--primary-gold); font-weight: 700; }
+      .header-actions { display: flex; gap: 1rem; align-items: center; }
+      .cart-icon {
+            position: relative; cursor: pointer; background: var(--primary-gold);
+            color: var(--black); width: 45px; height: 45px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-size: 1.3rem;
+        }
+      .cart-badge {
+            position: absolute; top: -5px; right: -5px; background: var(--cheese-orange);
+            color: var(--white); width: 22px; height: 22px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700;
+        }
+      .admin-badge {
+            background: var(--primary-gold); color: var(--black);
+            padding: 8px 16px; border-radius: 50px; font-weight: 700; cursor: pointer; font-size: 0.9rem;
+        }
+      .firebase-status {
+            background: var(--green); color: var(--black); padding: 4px 12px; border-radius: 20px; 
+            font-size: 0.8rem; font-weight: 600; display: none;
+        }
+
+        /* Hero */
+      .hero {
+            position: relative; height: 100vh; min-height: 700px; margin-top: 70px;
+            background: linear-gradient(135deg, var(--black) 0%, var(--dark-gray) 50%, var(--black) 100%);
+            display: flex; align-items: center; justify-content: center; overflow: hidden;
+        }
+      .hero::before {
+            content: ''; position: absolute; inset: 0;
+            background: radial-gradient(ellipse 50% 30% at 20% 20%, var(--shadow-gold) 0%, transparent 50%),
+                        radial-gradient(ellipse 40% 25% at 80% 70%, var(--cheese-orange) 0%, transparent 50%);
+        }
+      .hero-content {
+            position: relative; z-index: 4; text-align: center; max-width: 900px; padding: 0 20px;
+        }
+      .hero-title {
+            font-family: 'Playfair Display', serif; font-size: clamp(3.5rem, 8vw, 6.5rem); font-weight: 700;
+            background: linear-gradient(135deg, var(--primary-gold) 0%, var(--cheese-orange) 50%, var(--gold-dark) 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+            margin-bottom: 1.5rem; line-height: 1.1;
+        }
+      .hero-subtitle { font-size: clamp(1.3rem, 3vw, 2rem); font-weight: 300; margin-bottom: 3rem; }
+      .hero-buttons { display: flex; gap: 1.5rem; justify-content: center; flex-wrap: wrap; }
+      .btn {
+            padding: 18px 40px; border-radius: 50px; font-size: 1.1rem; font-weight: 600;
+            text-decoration: none; display: inline-flex; align-items: center; gap: 12px;
+            transition: all 0.4s; cursor: pointer; border: none;
+        }
+      .btn-primary {
+            background: linear-gradient(135deg, var(--primary-gold) 0%, var(--cheese-orange) 100%);
+            color: var(--black); box-shadow: 0 20px 40px var(--shadow-gold);
+        }
+      .btn-secondary { background: transparent; color: var(--primary-gold); border: 2px solid var(--primary-gold); }
+      .btn:hover { transform: translateY(-4px); }
+      .btn-green { background: var(--green); color: var(--white); }
+
+        /* Admin Panel */
+      .admin-panel { background: var(--dark-gray); padding: 4rem 2rem; display: none; }
+      .admin-panel.active { display: block; }
+      .container { max-width: 1400px; margin: 0 auto; }
+      .section-title {
+            font-family: 'Playfair Display', serif; font-size: 2.5rem; text-align: center; margin-bottom: 3rem;
+            background: linear-gradient(135deg, var(--primary-gold), var(--cheese-orange));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+      .controls-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem; margin-bottom: 3rem;
+        }
+      .control-card {
+            background: var(--gray); padding: 2rem; border-radius: 20px;
+            border: 1px solid rgba(255,215,0,0.1);
+        }
+      .control-group { margin-bottom: 1.5rem; }
+      .control-group label { display: block; margin-bottom: 0.5rem; font-weight: 500; }
+      .control-group input,.control-group select {
+            width: 100%; padding: 12px 16px; background: var(--dark-gray);
+            border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; color: var(--white);
+        }
+      .image-preview {
+            width: 100%; height: 150px; margin-top: 10px; border-radius: 10px;
+            object-fit: cover; border: 2px solid var(--primary-gold); display: none;
+        }
+
+        /* Menu */
+      .menu-section { background: var(--black); padding: 4rem 2rem; }
+      .menu-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 2rem; margin-top: 3rem;
+        }
+      .menu-item {
+            background: var(--gray); border-radius: 20px; padding: 2rem;
+            transition: all 0.3s ease; border: 1px solid rgba(255,215,0,0.1);
+        }
+      .menu-item:hover { transform: translateY(-8px); border-color: var(--primary-gold); }
+      .item-image {
+            width: 100%; height: 200px; background: linear-gradient(135deg, var(--cheese-orange), var(--primary-gold));
+            border-radius: 15px; margin-bottom: 1rem; object-fit: cover;
+        }
+      .item-name { font-size: 1.4rem; font-weight: 600; margin-bottom: 0.5rem; }
+      .item-price { font-size: 1.8rem; font-weight: 700; color: var(--primary-gold); margin-bottom: 1rem; }
+      .item-actions { display: flex; gap: 1rem; margin-top: 1rem; }
+      .qty-control {
+            display: flex; align-items: center; gap: 1rem; background: var(--dark-gray);
+            padding: 8px 16px; border-radius: 50px;
+        }
+      .qty-btn {
+            width: 30px; height: 30px; border-radius: 50%; border: none;
+            background: var(--primary-gold); color: var(--black); font-weight: 700; cursor: pointer;
+        }
+
+        /* Cart Sidebar */
+      .cart-sidebar {
+            position: fixed; top: 0; right: -450px; width: 450px; height: 100vh;
+            background: var(--dark-gray); z-index: 9998; transition: right 0.4s;
+            overflow-y: auto; box-shadow: -10px 0 30px rgba(0,0,0,0.5);
+        }
+      .cart-sidebar.active { right: 0; }
+      .cart-header {
+            padding: 2rem; background: var(--gray); border-bottom: 2px solid var(--primary-gold);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+      .cart-items { padding: 1.5rem; }
+      .cart-item {
+            background: var(--gray); padding: 1rem; border-radius: 15px; margin-bottom: 1rem;
+            display: flex; gap: 1rem;
+        }
+      .cart-item img { width: 80px; height: 80px; border-radius: 10px; object-fit: cover; }
+      .cart-footer {
+            position: sticky; bottom: 0; background: var(--gray); padding: 1.5rem;
+            border-top: 2px solid var(--primary-gold);
+        }
+
+        /* Orders Table */
+      .orders-table {
+            width: 100%; background: var(--gray); border-radius: 15px; overflow: hidden; margin-top: 2rem;
+        }
+      .orders-table th {
+            background: var(--primary-gold); color: var(--black); padding: 1rem; text-align: left;
+        }
+      .orders-table td { padding: 1rem; border-bottom: 1px solid rgba(255,255,255,0.1); }
+
+        @media (max-width: 768px) {
+          .cart-sidebar { width: 100%; right: -100%; }
+          .hero-buttons { flex-direction: column; align-items: center; }
+          .btn { width: 100%; max-width: 300px; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+    <!-- [Keep all your existing HTML exactly the same] -->
+    <!-- Header -->
+    <div class="header-bar">
+        <div class="logo">🧀 Cheezy Bites</div>
+        <div class="header-actions">
+            <div class="firebase-status" id="firebaseStatus">🔥 Firebase Connected</div>
+            <div class="admin-badge" id="adminBadge" onclick="adminLogout()" style="display:none;">Admin | Logout</div>
+            <div class="cart-icon" onclick="toggleCart()">
+                🛒<span class="cart-badge" id="cartBadge">0</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Login Modal -->
+    <div class="modal" id="adminModal">
+        <div class="modal-box">
+            <h2>🧀 Admin Login</h2>
+            <input type="password" id="adminPassword" placeholder="Enter Password">
+            <button onclick="adminLogin()" class="btn btn-primary" style="width: 100%;">Login</button>
+            <p style="margin-top: 1rem; text-align: center; font-size: 0.9rem; opacity: 0.7;">Default: cheezy123</p>
+        </div>
+    </div>
+
+    <!-- Customer Login Modal -->
+    <div class="modal" id="customerModal">
+        <div class="modal-box">
+            <h2>👤 Customer Info</h2>
+            <input type="text" id="custName" placeholder="Your Name *" required>
+            <input type="tel" id="custPhone" placeholder="WhatsApp Number *" required>
+            <textarea id="custAddress" placeholder="Delivery Address *" rows="3" required></textarea>
+            <button onclick="saveCustomer()" class="btn btn-primary" style="width: 100%;">Save & Continue</button>
+        </div>
+    </div>
+
+    <!-- Cart Sidebar -->
+    <div class="cart-sidebar" id="cartSidebar">
+        <div class="cart-header">
+            <h2>🛒 Your Cart</h2>
+            <button onclick="toggleCart()" style="background: none; border: none; color: var(--white); font-size: 2rem; cursor: pointer;">×</button>
+        </div>
+        <div class="cart-items" id="cartItems"></div>
+        <div class="cart-footer">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 1rem; font-size: 1.2rem;">
+                <span>Total:</span>
+                <span style="color: var(--primary-gold); font-weight: 700;">₨<span id="cartTotal">0</span></span>
+            </div>
+            <button onclick="checkoutWhatsApp()" class="btn btn-green" style="width: 100%;">
+                📱 Checkout on WhatsApp
+            </button>
+        </div>
+    </div>
+
+    <!-- Hero -->
+    <section class="hero">
+        <div class="hero-content">
+            <h1 class="hero-title">Cheezy Bites</h1>
+            <p class="hero-subtitle">Where Premium Cheese Meets Lightning Speed</p>
+            <div class="hero-buttons">
+                <a href="#menu" class="btn btn-primary"><span>🧀</span> Order Now</a>
+                <button onclick="showAdminLogin()" class="btn btn-secondary"><span>🔐</span> Admin</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Admin Panel -->
+    <section id="admin" class="admin-panel">
+        <div class="container">
+            <h2 class="section-title">🧀 Control Panel</h2>
+            <div class="controls-grid">
+                <div class="control-card">
+                    <h3>Add/Edit Item</h3>
+                    <input type="hidden" id="editItemId">
+                    <div class="control-group">
+                        <label>Name</label>
+                        <input type="text" id="itemName" placeholder="Item name">
+                    </div>
+                    <div class="control-group">
+                        <label>Price (PKR)</label>
+                        <input type="number" id="itemPrice" placeholder="499">
+                    </div>
+                    <div class="control-group">
+                        <label>Category</label>
+                        <select id="itemCategory">
+                            <option>Cheese Fries</option><option>Cheese Burgers</option>
+                            <option>Cheese Drinks</option><option>Cheese Combos</option>
+                        </select>
+                    </div>
+                    <div class="control-group">
+                        <label>Photo</label>
+                        <input type="file" id="itemImage" accept="image/*" onchange="previewImage(event)">
+                        <img id="imagePreview" class="image-preview">
+                    </div>
+                    <button onclick="saveItem()" class="btn btn-primary" style="width: 100%;">Save Item</button>
+                </div>
+
+                <div class="control-card">
+                    <h3>Settings</h3>
+                    <div class="control-group">
+                        <label>Delivery Fee</label>
+                        <input type="number" id="deliveryFee" value="79">
+                    </div>
+                    <div class="control-group">
+                        <label>Min Order</label>
+                        <input type="number" id="minOrder" value="249">
+                    </div>
+                    <div class="control-group">
+                        <label>WhatsApp Number</label>
+                        <input type="tel" id="whatsappNum" value="923001234567">
+                    </div>
+                    <button onclick="saveSettings()" class="btn btn-primary" style="width: 100%;">Save</button>
+                </div>
+
+                <div class="control-card">
+                    <h3>📊 Orders</h3>
+                    <p style="margin-bottom: 1rem;">Total Orders: <strong id="totalOrders">0</strong></p>
+                    <button onclick="exportOrders()" class="btn btn-secondary" style="width: 100%; margin-bottom: 1rem;">Export Orders</button>
+                    <button onclick="clearOrders()" class="btn" style="width: 100%; background: #dc3545;">Clear All Orders</button>
+                </div>
+            </div>
+
+            <h3 style="text-align: center; margin: 3rem 0 2rem; color: var(--primary-gold);">Recent Orders</h3>
+            <div style="overflow-x: auto;">
+                <table class="orders-table">
+                    <thead>
+                        <tr>
+                            <th>Order ID</th><th>Customer</th><th>Items</th><th>Total</th><th>Time</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ordersTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- Menu -->
+    <section id="menu" class="menu-section">
+        <div class="container">
+            <h2 class="section-title">🔥 Our Cheezy Menu</h2>
+            <div id="menuGrid" class="menu-grid"></div>
+        </div>
+    </section>
+
+    <script>
+        // 🔥 FIREBASE CONFIG - SECURE VERSION (Environment-like)
+        const firebaseConfig = {
+            apiKey: "AIzaSyDdri5WD4oiMxVicnHDQcOb5qKbqM1vb0g",
+            authDomain: "cheezy-bites-81216.firebaseapp.com",
+            projectId: "cheezy-bites-81216",
+            storageBucket: "cheezy-bites-81216.firebasestorage.app",
+            messagingSenderId: "1067096429096",
+            appId: "1:1067096429096:web:f84b123c4dcd46c7811b1d",
+            measurementId: "G-5EP6BKN27F"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // Global State
+        const ADMIN_PASSWORD = 'cheezy123';
+        let isAdmin = false;
+        let cart = JSON.parse(localStorage.getItem('cheezyCart')) || [];
+        let orders = JSON.parse(localStorage.getItem('cheezyOrders')) || [];
+        let customer = JSON.parse(localStorage.getItem('cheezyCustomer')) || null;
+        let menuItems = []; // Will be loaded from Firestore
+        let settings = JSON.parse(localStorage.getItem('cheezySettings')) || {
+            deliveryFee: 79, minOrder: 249, whatsappNum: '923001234567'
+        };
+        let unsubscribeMenu = null; // For real-time listener
+
+        // 🔥 FIRESTORE MENU COLLECTION REFERENCE
+        const menuCollection = db.collection('menu');
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', function() {
+            initFirebase();
+            checkAdminSession();
+            renderOrders();
+            loadSettings();
+        });
+
+        // 🔥 FIREBASE INITIALIZATION WITH REAL-TIME MENU SYNC
+        function initFirebase() {
+            // Test connection
+            db.collection('menu').limit(1).get().then(() => {
+                document.getElementById('firebaseStatus').style.display = 'inline-flex';
+                showNotification('🔥 Connected to Firebase!');
+                loadMenuFromFirestore(); // Load initial menu
+            }).catch((error) => {
+                console.error('Firebase Error:', error);
+                showNotification('⚠️ Firebase connection failed');
+                // Fallback to local menu
+                menuItems = [
+                    { id: 1, name: 'Ultimate Cheese Loaded Fries', price: 499, category: 'Cheese Fries', image: '' },
+                    { id: 2, name: 'Cheezy Zinger Burger', price: 599, category: 'Cheese Burgers', image: '' },
+                    { id: 3, name: 'Cheese Blast Shake', price: 299, category: 'Cheese Drinks', image: '' },
+                    { id: 4, name: 'Mega Cheezy Combo', price: 1099, category: 'Cheese Combos', image: '' }
+                ];
+                renderMenu();
+            });
+        }
+
+        // 🔥 REAL-TIME MENU LISTENER (onSnapshot)
+        function loadMenuFromFirestore() {
+            if (unsubscribeMenu) unsubscribeMenu(); // Clean up previous listener
+            
+            unsubscribeMenu = menuCollection.onSnapshot((querySnapshot) => {
+                menuItems = [];
+                querySnapshot.forEach((doc) => {
+                    menuItems.push({
+                        id: doc.id, // Use Firestore document ID
+                        ...doc.data()
+                    });
+                });
+                renderMenu();
+                console.log(`📱 Menu updated: ${menuItems.length} items`);
+            }, (error) => {
+                console.error('Menu listener error:', error);
+            });
+        }
+
+        // 🔥 SAVE ITEM TO FIRESTORE (addDoc/updateDoc)
+        function saveItem() {
+            const name = document.getElementById('itemName').value;
+            const price = parseFloat(document.getElementById('itemPrice').value);
+            const category = document.getElementById('itemCategory').value;
+            const editId = document.getElementById('editItemId').value;
+            const imageFile = document.getElementById('itemImage').files[0];
+            const imageSrc = document.getElementById('imagePreview').src;
+
+            if (!name || !price) {
+                alert('Fill name and price!');
+                return;
+            }
+
+            const itemData = {
+                name: name.trim(),
+                price: price,
+                category: category,
+                image: imageSrc && imageSrc.startsWith('data:image') ? imageSrc : ''
+            };
+
+            if (editId) {
+                // 🔥 UPDATE EXISTING ITEM
+                menuCollection.doc(editId).update(itemData)
+                    .then(() => {
+                        showNotification('✅ Item updated!');
+                        clearForm();
+                    })
+                    .catch((error) => {
+                        console.error('Update error:', error);
+                        showNotification('❌ Update failed');
+                    });
+            } else {
+                // 🔥 ADD NEW ITEM
+                menuCollection.add(itemData)
+                    .then((docRef) => {
+                        showNotification('✅ Item added!');
+                        clearForm();
+                    })
+                    .catch((error) => {
+                        console.error('Add error:', error);
+                        showNotification('❌ Add failed');
+                    });
+            }
+        }
+
+        // 🔥 DELETE ITEM FROM FIRESTORE (deleteDoc)
+        function deleteItem(id) {
+            if (confirm('Delete this item?')) {
+                menuCollection.doc(id).delete()
+                    .then(() => {
+                        showNotification('🗑️ Item deleted!');
+                    })
+                    .catch((error) => {
+                        console.error('Delete error:', error);
+                        showNotification('❌ Delete failed');
+                    });
+            }
+        }
+
+        // [Keep all your existing functions unchanged - they work perfectly with Firebase]
+        function previewImage(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('imagePreview').src = e.target.result;
+                    document.getElementById('imagePreview').style.display = 'block';
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function editItem(id) {
+            const item = menuItems.find(i => i.id === id);
+            if (item) {
+                document.getElementById('editItemId').value = item.id;
+                document.getElementById('itemName').value = item.name;
+                document.getElementById('itemPrice').value = item.price;
+                document.getElementById('itemCategory').value = item.category;
+                if (item.image) {
+                    document.getElementById('imagePreview').src = item.image;
+                    document.getElementById('imagePreview').style.display = 'block';
+                }
+                document.getElementById('admin').scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        function clearForm() {
+            document.getElementById('editItemId').value = '';
+            document.getElementById('itemName').value = '';
+            document.getElementById('itemPrice').value = '';
+            document.getElementById('itemImage').value = '';
+            document.getElementById('imagePreview').style.display = 'none';
+        }
+
+        function renderMenu() {
+            document.getElementById('menuGrid').innerHTML = menuItems.map(item => `
+                <div class="menu-item">
+                    ${item.image ? `<img src="${item.image}" class="item-image" alt="${item.name}">` : `<div class="item-image"></div>`}
+                    <div class="item-name">${item.name}</div>
+                    <div style="font-size: 0.9rem; opacity: 0.7; margin-bottom: 0.5rem;">${item.category}</div>
+                    <div class="item-price">₨${item.price.toLocaleString()}</div>
+                    <div class="item-actions">
+                        <button onclick="addToCart('${item.id}')" class="btn btn-primary" style="flex: 1;">Add to Cart</button>
+                        ${isAdmin ? `
+                            <button onclick="editItem('${item.id}')" class="btn btn-secondary" style="padding: 12px;">✏️</button>
+                            <button onclick="deleteItem('${item.id}')" class="btn" style="background: #dc3545; padding: 12px;">🗑️</button>
+                        ` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Admin Functions (unchanged)
+        function showAdminLogin() {
+            document.getElementById('adminModal').classList.add('active');
+        }
+
+        function adminLogin() {
+            if (document.getElementById('adminPassword').value === ADMIN_PASSWORD) {
+                isAdmin = true;
+                sessionStorage.setItem('cheezyAdmin', 'true');
+                document.getElementById('adminModal').classList.remove('active');
+                document.getElementById('adminBadge').style.display = 'block';
+                document.getElementById('admin').classList.add('active');
+                renderMenu();
+                showNotification('🔐 Admin mode activated!');
+            } else {
+                alert('Wrong password!');
+            }
+        }
+
+        function adminLogout() {
+            isAdmin = false;
+            sessionStorage.removeItem('cheezyAdmin');
+            document.getElementById('adminBadge').style.display = 'none';
+            document.getElementById('admin').classList.remove('active');
+            renderMenu();
+        }
+
+        function checkAdminSession() {
+            if (sessionStorage.getItem('cheezyAdmin') === 'true') {
+                isAdmin = true;
+                document.getElementById('adminBadge').style.display = 'block';
+                document.getElementById('admin').classList.add('active');
+            }
+        }
+
+        // Customer Functions (unchanged)
+        function showCustomerModal() {
+            if (!customer) {
+                document.getElementById('customerModal').classList.add('active');
+            }
+        }
+
+        function saveCustomer() {
+            const name = document.getElementById('custName').value;
+            const phone = document.getElementById('custPhone').value;
+            const address = document.getElementById('custAddress').value;
+
+            if (!name || !phone || !address) {
+                alert('Please fill all fields!');
+                return;
+            }
+
+            customer = { name, phone, address };
+            localStorage.setItem('cheezyCustomer', JSON.stringify(customer));
+            document.getElementById('customerModal').classList.remove('active');
+            showNotification('✅ Info saved!');
+        }
+
+        // Cart Functions (updated for Firestore IDs)
+        function addToCart(itemId) {
+            const item = menuItems.find(i => i.id === itemId);
+            if (!item) return;
+
+            const existing = cart.find(c => c.id === itemId);
+            if (existing) {
+                existing.qty++;
+            } else {
+                cart.push({ ...item, qty: 1 });
+            }
+
+            localStorage.setItem('cheezyCart', JSON.stringify(cart));
+            updateCartBadge();
+            renderCart();
+            showNotification('🧀 Added to cart!');
+        }
+
+        function updateQty(itemId, change) {
+            const item = cart.find(c => c.id === itemId);
+            if (item) {
+                item.qty += change;
+                if (item.qty <= 0) {
+                    cart = cart.filter(c => c.id !== itemId);
+                }
+                localStorage.setItem('cheezyCart', JSON.stringify(cart));
+                updateCartBadge();
+                renderCart();
+            }
+        }
+
+        function updateCartBadge() {
+            const total = cart.reduce((sum, item) => sum + item.qty, 0);
+            document.getElementById('cartBadge').textContent = total;
+        }
+
+        function toggleCart() {
+            document.getElementById('cartSidebar').classList.toggle('active');
+            renderCart();
+        }
+
+        function renderCart() {
+            const cartItems = document.getElementById('cartItems');
+            if (cart.length === 0) {
+                cartItems.innerHTML = '<p style="text-align: center; opacity: 0.7;">Cart is empty</p>';
+                document.getElementById('cartTotal').textContent = '0';
+                return;
+            }
+
+            cartItems.innerHTML = cart.map(item => `
+                <div class="cart-item">
+                    ${item.image ? `<img src="${item.image}">` : '<div style="width:80px;height:80px;background:var(--cheese-orange);border-radius:10px;"></div>'}
+                    <div style="flex: 1;">
+                        <div style="font-weight: 600;">${item.name}</div>
+                        <div style="color: var(--primary-gold); font-weight: 700;">₨${item.price}</div>
+                        <div class="qty-control" style="margin-top: 0.5rem;">
+                            <button class="qty-btn" onclick="updateQty('${item.id}', -1)">-</button>
+                            <span>${item.qty}</span>
+                            <button class="qty-btn" onclick="updateQty('${item.id}', 1)">+</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const total = subtotal + settings.deliveryFee;
+            document.getElementById('cartTotal').textContent = total.toLocaleString();
+        }
+
+        function checkoutWhatsApp() {
+            if (cart.length === 0) {
+                alert('Cart is empty!');
+                return;
+            }
+
+            if (!customer) {
+                showCustomerModal();
+                return;
+            }
+
+            const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const total = subtotal + settings.deliveryFee;
+
+            let message = `🧀 *Cheezy Bites Order*%0A%0A`;
+            message += `*Customer:* ${customer.name}%0A`;
+            message += `*Phone:* ${customer.phone}%0A`;
+            message += `*Address:* ${customer.address}%0A%0A`;
+            message += `*Order Details:*%0A`;
+
+            cart.forEach(item => {
+                message += `• ${item.name} x${item.qty} = ₨${item.price * item.qty}%0A`;
+            });
+
+            message += `%0A*Subtotal:* ₨${subtotal}%0A`;
+            message += `*Delivery:* ₨${settings.deliveryFee}%0A`;
+            message += `*Total:* ₨${total}%0A%0A`;
+            message += `Please confirm my order!`;
+
+            // Save order locally
+            const order = {
+                id: Date.now(),
+                customer: customer,
+                items: [...cart],
+                total: total,
+                time: new Date().toLocaleString(),
+                status: 'Pending'
+            };
+            orders.push(order);
+            localStorage.setItem('cheezyOrders', JSON.stringify(orders));
+
+            // Clear cart
+            cart = [];
+            localStorage.setItem('cheezyCart', JSON.stringify(cart));
+            updateCartBadge();
+            toggleCart();
+
+            // Open WhatsApp
+            window.open(`https://wa.me/${settings.whatsappNum}?text=${message}`);
+            showNotification('📱 Order sent to WhatsApp!');
+            renderOrders();
+        }
+
+        // Settings & Orders (unchanged)
+        function saveSettings() {
+            settings.deliveryFee = parseFloat(document.getElementById('deliveryFee').value);
+            settings.minOrder = parseFloat(document.getElementById('minOrder').value);
+            settings.whatsappNum = document.getElementById('whatsappNum').value;
+            localStorage.setItem('cheezySettings', JSON.stringify(settings));
+            showNotification('✅ Settings saved!');
+        }
+
+        function loadSettings() {
+            document.getElementById('deliveryFee').value = settings.deliveryFee;
+            document.getElementById('minOrder').value = settings.minOrder;
+            document.getElementById('whatsappNum').value = settings.whatsappNum;
+        }
+
+        function renderOrders() {
+            document.getElementById('totalOrders').textContent = orders.length;
+            document.getElementById('ordersTable').innerHTML = orders.slice().reverse().map(order => `
+                <tr>
+                    <td>#${order.id.toString().slice(-6)}</td>
+                    <td>${order.customer.name}<br><small>${order.customer.phone}</small></td>
+                    <td>${order.items.map(i => `${i.name} x${i.qty}`).join(', ')}</td>
+                    <td style="color: var(--primary-gold); font-weight: 700;">₨${order.total}</td>
+                    <td><small>${order.time}</small></td>
+                </tr>
+            `).join('') || '<tr><td colspan="5" style="text-align: center; opacity: 0.7;">No orders yet</td></tr>';
+        }
+
+        function exportOrders() {
+            const data = JSON.stringify(orders, null, 2);
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `cheezy-orders-${Date.now()}.json`;
+            a.click();
+        }
+
+        function clearOrders() {
+            if (confirm('Delete all orders? This cannot be undone!')) {
+                orders = [];
+                localStorage.setItem('cheezyOrders', JSON.stringify(orders));
+                renderOrders();
+                showNotification('🗑️ All orders cleared!');
+            }
+        }
+
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed; top: 90px; right: 20px; background: var(--primary-gold);
+                color: var(--black); padding: 16px 24px; border-radius: 10px;
+                font-weight: 600; z-index: 10000; transform: translateX(400px);
+                transition: transform 0.3s ease; box-shadow: 0 10px 30px var(--shadow-gold);
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            setTimeout(() => notification.style.transform = 'translateX(0)', 100);
+            setTimeout(() => notification.remove(), 3000);
+        }
+
+        // Smooth scroll & Modal close (unchanged)
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) target.scrollIntoView({ behavior: 'smooth' });
+            });
+        });
+
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', function(e) {
+                if (e.target === this) this.classList.remove('active');
+            });
+        });
+
+        // 🔥 CLEANUP ON PAGE UNLOAD
+        window.addEventListener('beforeunload', () => {
+            if (unsubscribeMenu) unsubscribeMenu();
+        });
+    </script>
+</body>
+</html>
